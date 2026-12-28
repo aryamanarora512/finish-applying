@@ -175,9 +175,15 @@ export function EmployerLink({ jobId, className, label, sameTab = false, onLeave
   children: ReactNode;
 }) {
   const leave = () => {
+    if (!sameTab) {
+      // Wait for the browser to follow the link. Updating now would turn this into a
+      // same-tab "Finish applying" link mid-click, and the new tab would never open.
+      setTimeout(() => onLeave(jobId));
+      return;
+    }
     onLeave(jobId);
     // Makes the browser's Back button return to this job, where the question is waiting.
-    if (sameTab) window.history.replaceState(null, '', `#/jobs/${jobId}`);
+    window.history.replaceState(null, '', `#/jobs/${jobId}`);
   };
   return (
     <a className={className} href={`#/employer/${jobId}`} target={sameTab ? undefined : '_blank'} rel="noopener" aria-label={label} onClick={leave}>
