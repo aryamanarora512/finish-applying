@@ -33,6 +33,42 @@ npm test        # tests for the list rules
 npm run build   # static site in dist/
 ```
 
+## How it's built
+
+React 19 and TypeScript, bundled with Vite into a static site. There's no server or database. Every push to `main` runs the tests, then deploys to GitHub Pages.
+
+### How the data is stored
+
+Jobs and applications are kept apart, because they change for different reasons:
+
+- **Jobs** never change, so they're a typed list in [`src/lib/jobs.ts`](src/lib/jobs.ts).
+- **Applications** change as you click, so they're saved in the browser's `localStorage` as JSON, under the key `finish-applying/v1`.
+
+Applications are one object keyed by job ID. Each entry looks like this:
+
+```json
+{
+  "marigold": {
+    "jobId": "marigold",
+    "startedAt": "2026-12-27T15:04:00.000Z",
+    "status": "unfinished",
+    "answered": true,
+    "done": ["Résumé"]
+  }
+}
+```
+
+- **Keyed by job ID, not a list:** a job can't be added twice, and finding or updating one is a direct lookup.
+- **Only the job's ID is stored:** the title, company and deadline come from the jobs list, so there's one copy of each to keep correct.
+- **The sidebar list isn't stored:** it's worked out from the applications each time, so it can't disagree with them.
+- **`answered` is separate from `status`:** that's how a job can already be on the list while "Did you apply?" is still waiting.
+
+**What happens on a click:** a rule takes the current applications and returns a new copy. React shows the copy, and it's saved to `localStorage`. Because the old copy is never edited, Undo just puts the earlier entry back.
+
+**When things go wrong:** if storage is blocked or the saved data can't be read, the page falls back to sample data. If you have two tabs open, a change in one updates the other through the browser's `storage` event.
+
+**The tradeoff:** data stays in one browser, so it won't follow you from laptop to phone. A real version would keep it in Handshake's database, tied to your account. Only [`src/lib/api.ts`](src/lib/api.ts) touches storage, so most of that change would happen there.
+
 ## How I worked with AI
 
 I used Claude Code (Claude Opus 5.6) to brainstorm, write the code and test it in a browser.
@@ -58,7 +94,7 @@ That rule and the others (sorting, undo, keeping progress) are plain functions i
 
 - Handshake knows each job's deadline and what the application asks for. Here both are written into `src/lib/jobs.ts`.
 - Students tick off the checklist themselves, since employer sites don't report progress.
-- The backend is faked in `src/lib/api.ts` with a short delay, and your changes are saved only in your browser.
+- The backend is faked in `src/lib/api.ts`, with a short delay so the loading state is real.
 - Deadlines are set relative to today so the demo never goes out of date.
 - Handshake doesn't already list unfinished external applications. I found no sign of it in public guides, though I couldn't open all of Handshake's help pages.
 - I matched colors and spacing to screenshots. The font is Instrument Sans, a free one that looks close to Handshake's.
